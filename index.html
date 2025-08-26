@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Avocado Clicker</title>
+  <link rel="icon" type="image/png" href="images/avocado-logo.png" />
+  <style>
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: #111;
+      font-family: Arial, sans-serif;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header + counter */
+    header {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      padding: 14px 16px 10px;
+      text-align: center;
+      z-index: 10;
+      border-bottom: 1px solid #eee;
+    }
+
+    #counter {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+    }
+
+    /* Horizontal progress bar under header */
+    .progress-wrap {
+      width: 100%;
+      padding: 8px 0;
+      background: #fff;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 16px;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: #555;
+      white-space: nowrap;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    .progress {
+      position: relative;
+      flex: 1;
+      height: 14px;
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+      transition: width 0.2s ease-out;
+    }
+
+    /* Percent text under the bar */
+    .progress-percent {
+      text-align: center;
+      font-size: 12px;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    /* Avocado button */
+    #avocadoBtn {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      line-height: 0;
+      outline-offset: 4px;
+      touch-action: manipulation;
+    }
+
+    #avocadoBtn img {
+      width: min(46vmin, 360px);
+      height: auto;
+      transition: transform 100ms ease-out;
+      -webkit-user-drag: none;
+      pointer-events: none;
+      /* the button gets the click */
+    }
+
+    #avocadoBtn.pop img {
+      transform: scale(1.08);
+    }
+
+    @media (hover:hover) {
+      #avocadoBtn:hover img {
+        transform: scale(1.02);
+      }
+
+      #avocadoBtn.pop:hover img {
+        transform: scale(1.1);
+      }
+    }
+
+    #avocadoBtn:active img {
+      transform: scale(0.98);
+    }
+
+    /* Editor icon (top-right) */
+    #abs_editor {
+      position: fixed;
+      right: 12px;
+      top: 12px;
+      z-index: 9999;
+      transition: transform 200ms ease;
+    }
+
+    #edit-img {
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      -webkit-user-drag: none;
+      transition: transform 200ms ease;
+    }
+
+    /* Editor menu (animated) */
+    #editMenu {
+      position: fixed;
+      right: 12px;
+      top: 60px;
+      width: min(92vw, 300px);
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, .08);
+      padding: 12px;
+      z-index: 10000;
+
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+    }
+
+    #editMenu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 180ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1), visibility 0s;
+    }
+
+    #abs_editor.open #edit-img {
+      transform: rotate(20deg) scale(1.05);
+    }
+
+    #editMenu h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    #editMenu .row {
+      margin: 8px 0;
+      font-size: 14px;
+    }
+
+    #editMenu .hint {
+      margin-top: 8px;
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    #editMenu .actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      font: inherit;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #f3f4f6;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .progress-fill,
+      #editMenu,
+      #edit-img {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1 id="counter">0</h1>
+  </header>
+
+  <!-- Horizontal progress bar right under header -->
+  <div class="progress-wrap" aria-hidden="true">
+    <div class="progress-row">
+      <div class="progress-label">0</div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="1000000" aria-valuenow="0"
+        aria-label="Clicks to one million">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div class="progress-label">1,000,000</div>
+    </div>
+    <div class="progress-percent" id="progressPercent">0%</div>
+  </div>
+
+  <main>
+    <button id="avocadoBtn" aria-label="Avocado">
+      <img id="avocadoImg" src="images/avocado.png" alt="Avocado" draggable="false" />
+    </button>
+  </main>
+
+  <!-- Editor icon -->
+  <section id="abs_editor" aria-haspopup="dialog" aria-controls="editMenu" aria-expanded="false">
+    <img id="edit-img" src="images/editor.svg" alt="Edit" />
+  </section>
+
+  <!-- Editor menu -->
+  <aside id="editMenu" role="dialog" aria-modal="false" aria-labelledby="editTitle">
+    <h2 id="editTitle">Change image</h2>
+    <div class="row">Choose a file to replace the avocado:</div>
+    <div class="row">
+      <input id="fileInput" type="file" accept="image/*" />
+      <div class="hint">JPEG/PNG/WebP. Tip: keep file small (&lt; 1–2 MB).</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="resetBtn">Reset to default</button>
+      <button class="btn" id="closeBtn">Close</button>
+    </div>
+  </aside>
+
+  <script>
+    // --- Persistent counter ---
+    let clicks = Number(localStorage.getItem('avocado_clicks') || 0);
+    const counterEl = document.getElementById('counter');
+    const btn = document.getElementById('avocadoBtn');
+    const imgEl = document.getElementById('avocadoImg');
+    const POP_MS = 120;
+
+    // Progress elements
+    const progressFill = document.getElementById('progressFill');
+    const progressEl = progressFill.parentElement;
+    const progressPercent = document.getElementById('progressPercent');
+    const MAX_CLICKS = 1000000;
+
+    function updateProgress() {
+      const capped = Math.min(clicks, MAX_CLICKS);
+      const percent = (capped / MAX_CLICKS) * 100;
+      progressFill.style.width = percent + "%";
+      progressEl.setAttribute('aria-valuenow', String(capped));
+      // show up to 6 significant digits, strip trailing zeros
+      progressPercent.textContent = parseFloat(percent.toPrecision(6)) + "%";
+    }
+
+    function updateCounter() {
+      counterEl.textContent = clicks.toLocaleString();
+      localStorage.setItem('avocado_clicks', String(clicks));
+      updateProgress();
+    }
+
+    function popOnce(el) {
+      el.classList.add('pop');
+      setTimeout(() => el.classList.remove('pop'), POP_MS);
+    }
+
+    btn.addEventListener('click', () => {
+      clicks += 1;
+      updateCounter();
+      popOnce(btn);
+    });
+
+    btn.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); btn.click(); }
+    });
+
+    // Initial render
+    updateCounter();
+
+    // --- Load saved custom image (if any) ---
+    const savedImg = localStorage.getItem('avocado_image');
+    if (savedImg) imgEl.src = savedImg;
+
+    // --- Editor menu logic (unchanged) ---
+    const editIcon = document.getElementById('edit-img');
+    const absEditor = document.getElementById('abs_editor');
+    const menu = document.getElementById('editMenu');
+    const fileInput = document.getElementById('fileInput');
+    const resetBtn = document.getElementById('resetBtn');
+    const closeBtn = document.getElementById('closeBtn');
+
+    function toggleMenu(force) {
+      const open = (typeof force === 'boolean') ? force : !menu.classList.contains('open');
+      menu.classList.toggle('open', open);
+      absEditor.classList.toggle('open', open);
+      absEditor.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    editIcon.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+    closeBtn.addEventListener('click', () => toggleMenu(false));
+    document.addEventListener('click', (e) => {
+      if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== editIcon) {
+        toggleMenu(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
+
+    // Change image from file input
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { alert('Please choose an image file.'); return; }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        imgEl.src = dataUrl; // preview
+        try { localStorage.setItem('avocado_image', dataUrl); } catch { }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset to default image
+    resetBtn.addEventListener('click', () => {
+      imgEl.src = 'images/avocado.png';
+      localStorage.removeItem('avocado_image');
+      fileInput.value = '';
+    });
+  </script>
+</body>
+
+</html>
